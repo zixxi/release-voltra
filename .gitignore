@@ -518,3 +518,5 @@ Voltra-linux-x64.zip
 # Local Linux release packages
 /artifacts/
 release-win.bat
+Prepare-Firmware-Release.ps1
+Prepare-Firmware-Release.bat
