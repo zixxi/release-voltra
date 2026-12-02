@@ -2,7 +2,7 @@
 #include <esp_mac.h>
 #include <esp_ota_ops.h>
 
-constexpr char FIRMWARE_VERSION[] = "0.1.2";
+constexpr char FIRMWARE_VERSION[] = "0.1.0";
 constexpr char HARDWARE_ID[] = "VOLTRA-S3-ZERO";
 constexpr int PROTOCOL_VERSION = 1;
 
@@ -26,7 +26,7 @@ constexpr int PROTOCOL_VERSION = 1;
 
 // Potentiometers (left to right)
 constexpr int POT_PINS[5] = {
-    11, 7, 8, 9, 10
+    10, 9, 8, 7, 11
 };
 constexpr uint8_t CHANNEL_COUNT = sizeof(POT_PINS) / sizeof(POT_PINS[0]);
 
@@ -663,4 +663,8 @@ void loop() {
   }
   flushDisplayRow();
   delay(1);
+
+
+
+
 }
