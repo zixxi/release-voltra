@@ -28,7 +28,7 @@ internal sealed partial class MixerForm : Form
     private long nextFrame;
     private FramePreview? preview;
     private KnobReadout[] meters = [];
-    private Label? connection, connectionDetail, oledDetail, weatherDetail;
+    private Label? connection, connectionDetail, weatherDetail;
     private Control? settingsBody;
     private bool buildingSettings;
     private PickerField? portPicker;
@@ -129,7 +129,7 @@ internal sealed partial class MixerForm : Form
         if (previous != settingsBody) previous?.Dispose();
         preview = null;
         meters = [];
-        oledDetail = weatherDetail = null;
+        weatherDetail = null;
         bool cached = page == 2 && settingsBody is not null;
         var body = cached ? settingsBody! : CreatePage(page);
         scroll.SetPage(body);
@@ -377,7 +377,7 @@ internal sealed partial class MixerForm : Form
     private Control OledSettings()
     {
         var top = Split();
-        top.Controls.Add(PreviewColumn("Live preview", true), 0, 0);
+        top.Controls.Add(PreviewColumn("Live preview", 212), 0, 0);
         var options = Stack(Caption("Idle page", UiMetrics.Section, bold: true));
         options.Padding = new(24, 0, 0, 0);
         top.Controls.Add(options, 2, 0);
@@ -466,22 +466,16 @@ internal sealed partial class MixerForm : Form
         context.ResumeLayout(true);
     }
 
-    private Control PreviewColumn(string heading, bool detailed = false)
+    private Control PreviewColumn(string heading, int previewHeight = 192)
     {
-        var column = Grid(1, 5);
+        var column = Grid(1, 3);
         column.Padding = new(0, 0, 18, 0);
         column.RowStyles.Add(new(SizeType.Absolute, 35));
-        column.RowStyles.Add(new(SizeType.Absolute, detailed ? 212 : 192));
-        column.RowStyles.Add(new(SizeType.Absolute, 25));
-        column.RowStyles.Add(new(SizeType.Absolute, detailed ? 38 : 0));
+        column.RowStyles.Add(new(SizeType.Absolute, previewHeight));
         column.RowStyles.Add(new(SizeType.Percent, 100));
         column.Controls.Add(Caption(heading, UiMetrics.Section, bold: true), 0, 0);
         preview = new FramePreview(palette) { Dock = DockStyle.Fill, Margin = new(0), AccessibleName = "128 by 64 OLED preview" };
         column.Controls.Add(preview, 0, 1);
-        oledDetail = Caption("", 9, muted: true);
-        column.Controls.Add(oledDetail, 0, 2);
-        if (detailed)
-            column.Controls.Add(Caption("Knob overlay: 3 seconds", 10, muted: true), 0, 3);
         return column;
     }
 
@@ -991,10 +985,6 @@ internal sealed partial class MixerForm : Form
                 tips.SetToolTip(connectionDetail, detail);
             }
         }
-        if (oledDetail is not null)
-            oledDetail.Text = state.DisplayStatus == "OLED ready"
-                ? "128 × 64 · Monochrome"
-                : $"128 × 64 · {state.DisplayStatus}";
         if (weatherDetail is not null)
             weatherDetail.Text = weatherMessage ?? (weather is null ? "" : $"{weather.City} · {weather.Temperature:0} °C");
         if (page == 2)

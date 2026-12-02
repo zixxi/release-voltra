@@ -1,10 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="using:Voltra.Linux.Views" x:Class="Voltra.Linux.Views.OledView">
   <Grid ColumnDefinitions="49*,1,51*">
-    <StackPanel Margin="0,0,12,0">
-      <views:OledPreview Name="Preview" />
-      <TextBlock Classes="muted" Margin="0,6,0,0" Text="Knob overlay: 3 seconds" />
-    </StackPanel>
+    <views:OledPreview Name="Preview" Margin="0,0,12,0" VerticalAlignment="Top" />
     <Border Grid.Column="1" Margin="0,4,0,9" Background="{DynamicResource Line}" />
     <StackPanel Grid.Column="2" Margin="16,0,0,0" Spacing="5">
       <TextBlock Text="Idle page" Classes="section" Height="28" />

@@ -15,10 +15,6 @@ public sealed partial class OledPreview : UserControl
         Pixels.Source = preview;
     }
 
-    internal void Refresh(DeviceSnapshot device) => DisplayStatus.Text = device.Display == "OLED ready"
-        ? "128 × 64 · Monochrome"
-        : $"128 × 64 · {device.Display}";
-
     internal void InvalidatePixels() => Pixels.InvalidateVisual();
 }
 

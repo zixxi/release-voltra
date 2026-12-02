@@ -2,7 +2,7 @@
 #include <esp_mac.h>
 #include <esp_ota_ops.h>
 
-constexpr char FIRMWARE_VERSION[] = "0.1.0";
+constexpr char FIRMWARE_VERSION[] = "0.1.2";
 constexpr char HARDWARE_ID[] = "VOLTRA-S3-ZERO";
 constexpr int PROTOCOL_VERSION = 1;
 
@@ -117,6 +117,17 @@ size_t commandLength = 0;
 bool readingCommand = false;
 
 #if OLED_MODE != OLED_OFF
+constexpr bool PIXEL_SHIFT_ENABLED = true;
+constexpr uint32_t PIXEL_SHIFT_INTERVAL_MS = 60000;
+enum ShiftAxis : uint8_t { ShiftRight = 1, ShiftDown = 2 };
+// Each flag is one physical pixel. Consecutive positions move on just one axis.
+constexpr uint8_t PIXEL_SHIFT_OFFSETS[] = {0, ShiftRight, ShiftRight | ShiftDown, ShiftDown};
+constexpr size_t SHIFT_COUNT = sizeof(PIXEL_SHIFT_OFFSETS) / sizeof(PIXEL_SHIFT_OFFSETS[0]);
+static_assert(PIXEL_SHIFT_INTERVAL_MS > 0 && SHIFT_COUNT > 0, "Pixel Shift needs an interval and a position");
+size_t shiftIndex = 0;
+uint32_t lastShift = 0;
+uint8_t safeShiftAxes = 0;
+
 enum DisplayPage : uint8_t { MixerPage, ClockPage, WeatherPage, MediaPage, UptimePage, LegacyPage = 255 };
 struct SavedMedia {
   uint32_t id;
@@ -390,6 +401,51 @@ void updateLevels(uint32_t now) {
 #endif
 }
 
+#if OLED_MODE != OLED_OFF
+void updatePixelShift(uint32_t now) {
+  if (!PIXEL_SHIFT_ENABLED) return;
+  const uint32_t elapsed = now - lastShift;
+  if (elapsed < PIXEL_SHIFT_INTERVAL_MS) return;
+  const uint32_t steps = elapsed / PIXEL_SHIFT_INTERVAL_MS;
+  lastShift += steps * PIXEL_SHIFT_INTERVAL_MS;
+  const uint8_t previous = PIXEL_SHIFT_OFFSETS[shiftIndex];
+  shiftIndex = (shiftIndex + steps % SHIFT_COUNT) % SHIFT_COUNT;
+  if ((previous ^ PIXEL_SHIFT_OFFSETS[shiftIndex]) & safeShiftAxes) displayDirty = true;
+}
+
+void queueOledFrame(uint8_t *buffer, bool shiftable) {
+  nextDisplayRow = 0;
+  safeShiftAxes = 0;
+  if (!PIXEL_SHIFT_ENABLED || !shiftable) return;
+
+  // All configured R0 U8g2 drivers use eight rows of vertical, LSB-at-top bytes.
+  // Inspect the final image, including HOLD text, before allowing either axis.
+  constexpr int width = 128;
+  constexpr int bands = FRAME_BYTES / width;
+  safeShiftAxes = ShiftRight | ShiftDown;
+  for (int band = 0; band < bands; ++band)
+    if (buffer[(band + 1) * width - 1]) safeShiftAxes &= ~ShiftRight;
+  for (int x = 0; x < width; ++x)
+    if (buffer[(bands - 1) * width + x] & 0x80) { safeShiftAxes &= ~ShiftDown; break; }
+
+  const uint8_t offset = PIXEL_SHIFT_OFFSETS[shiftIndex] & safeShiftAxes;
+  if (!offset) return;
+  // Work bottom-up so the carry comes from the original band. Only the output
+  // buffer moves. USB frames and the saved image always retain their original pixels.
+  for (int band = bands - 1; band >= 0; --band) {
+    uint8_t *row = buffer + band * width;
+    if (offset & ShiftDown) {
+      for (int x = 0; x < width; ++x)
+        row[x] = (row[x] << 1) | (band > 0 ? buffer[(band - 1) * width + x] >> 7 : 0);
+    }
+    if (offset & ShiftRight) {
+      memmove(row + 1, row, width - 1);
+      row[0] = 0;
+    }
+  }
+}
+#endif
+
 void drawMixer() {
 #if OLED_MODE != OLED_OFF
 #if OLED_MODE == OLED_I2C_SETUP
@@ -413,7 +469,7 @@ void drawMixer() {
     if (level > 0) {
       oled.drawBox(6, 55, (level * 116 + 50) / 100, 5);
     }
-    nextDisplayRow = 0;
+    queueOledFrame(oled.getBufferPtr(), true);
     return;
   }
   const bool heldMixer = !desktopOnline && selectedPage == MixerPage && hasRemoteFrame;
@@ -434,7 +490,10 @@ void drawMixer() {
       oled.setFont(u8g2_font_5x7_tr);
       oled.drawStr(1, 63, "HOLD");
     }
-    nextDisplayRow = 0;
+    // Keep custom images and GIFs fixed, including the offline saved image.
+    // Older clients can send untyped frames, which may also be animations.
+    const bool customMedia = selectedPage == MediaPage && (pixels == savedMedia.pixels || mediaId != 0);
+    queueOledFrame(oled.getBufferPtr(), !customMedia && selectedPage != LegacyPage);
     return;
   }
 
@@ -490,7 +549,7 @@ void drawMixer() {
       oled.drawStr(127 - oled.getStrWidth(percent), y + 7, percent);
     }
   }
-  nextDisplayRow = 0;
+  queueOledFrame(oled.getBufferPtr(), true);
 #endif
 }
 
@@ -565,6 +624,7 @@ void loop() {
     updateLevels(now);
   }
 #if OLED_MODE != OLED_OFF
+  updatePixelShift(now);
   if (showingKnob && now - lastMovement >= KNOB_HOLD_MS) {
     showingKnob = false;
     displayDirty = true;

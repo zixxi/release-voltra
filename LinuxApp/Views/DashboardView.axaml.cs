@@ -48,7 +48,6 @@ public sealed partial class DashboardView : UserControl
     internal void Refresh(Settings config, DeviceSnapshot device, AudioSnapshot audio, int activeChannel)
     {
         if (IdlePageMenu.SelectedIndex != (int)config.Page) IdlePageMenu.SelectedIndex = (int)config.Page;
-        Preview.Refresh(device);
         for (int i = 0; i < meters.Length; i++)
             meters[i].Set(config.Channels[i].Label, audio.Volumes[i],
                 audio.Waiting[i] ? device.Levels?[i] : null, activeChannel == i, config.Accent, DynamicAudio.IsDynamic(config.Channels[i].Target) ?

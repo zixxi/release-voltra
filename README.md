@@ -60,6 +60,8 @@ Additional functionality:
 - Automatic synchronization between desktop software and the controller.
 - Standalone display behavior supported by compatible firmware.
 
+The firmware shifts text, bars, and knob overlays by one pixel every 60 seconds to help distribute OLED wear. It skips a direction when moving would clip a lit pixel. Custom images, GIFs, and untyped frames from older clients stay fixed to preserve their framing. The desktop preview shows the original 128×64 frame.
+
 ![Voltra OLED](assets/oled.png)
 
 ## Supported Platforms

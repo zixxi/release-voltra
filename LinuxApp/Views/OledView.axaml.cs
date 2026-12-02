@@ -85,10 +85,9 @@ public sealed partial class OledView : UserControl
         SeparatorRow.IsVisible = page == DisplayPage.Mixer;
     }
 
-    internal void Refresh(Settings config, DeviceSnapshot device, DisplaySnapshot frame)
+    internal void Refresh(Settings config, DisplaySnapshot frame)
     {
         if (pages[(int)config.Page].IsChecked != true) UpdateSections(config.Page);
-        Preview.Refresh(device);
         if (config.Page == DisplayPage.Weather) WeatherStatus.Text = frame.Message;
         if (config.Page == DisplayPage.Image)
             MediaName.Text = frame.Message.Length > 0 ? frame.Message :

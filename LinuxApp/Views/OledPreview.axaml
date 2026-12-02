@@ -8,6 +8,5 @@
       <views:OledPixelImage Name="Pixels" RenderOptions.BitmapInterpolationMode="None" Stretch="Fill"
                             AutomationProperties.Name="128 by 64 OLED preview" />
     </Border>
-    <TextBlock Name="DisplayStatus" Classes="muted" Margin="0,6,0,0" TextWrapping="Wrap" />
   </StackPanel>
 </UserControl>

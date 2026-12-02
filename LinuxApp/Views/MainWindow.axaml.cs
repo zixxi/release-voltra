@@ -162,7 +162,7 @@ public sealed partial class MainWindow : Window
         ToolTip.SetTip(ConnectionStatus, device.Port is { } path ? $"{path}\n{audio.Status}" : $"{device.Status}\n{audio.Status}");
         var frame = model.Oled.Snapshot;
         if (Dashboard.IsVisible) Dashboard.Refresh(config, device, audio, activeChannel);
-        if (Oled.IsVisible) Oled.Refresh(config, device, frame);
+        if (Oled.IsVisible) Oled.Refresh(config, frame);
         if (Preferences.IsVisible) Preferences.Refresh(device);
         byte[] shown = device.Displayed ?? frame.Pixels;
         if (!ReferenceEquals(painted, shown) && (Dashboard.IsVisible || Oled.IsVisible)) PaintFrame(shown);
